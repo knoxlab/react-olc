@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import {
   type Course,
   type Study,
+  eventId,
   detail,
   study,
   enc,
   lms,
+  siteKey,
   request,
   message,
   safeUrl,
@@ -109,7 +111,7 @@ function Video({
     [feedback, set] = useState("已取回断点 " + time(Math.floor(resume / 1000)));
   useEffect(() => {
     const video = ref.current!;
-    const playSessionId = crypto.randomUUID(),
+    const playSessionId = eventId(),
       sessionStartedAt = new Date().toISOString();
     let started = false,
       last = 0,
@@ -122,7 +124,7 @@ function Video({
       try {
         while (pending.length) {
           await request("/delivery/analytics/collect", {
-            siteKey: import.meta.env.VITE_SITE_KEY || "react-olc",
+            siteKey: siteKey(),
             events: [pending[0]],
           });
           pending.shift();
@@ -139,7 +141,7 @@ function Video({
         playPositionMs = Math.round(video.currentTime * 1000);
       farthest = Math.max(farthest, playPositionMs);
       pending.push({
-        eventId: crypto.randomUUID(),
+        eventId: eventId(),
         type,
         occurredAt: new Date().toISOString(),
         sessionStartedAt,
@@ -246,7 +248,7 @@ function Reader({ lesson, path }: { lesson: Lesson; path: string }) {
     [done, mark] = useState(false);
   const bottom = useRef<HTMLDivElement>(null),
     busy = useRef(false),
-    key = useRef(crypto.randomUUID());
+    key = useRef(eventId());
   async function complete() {
     if (busy.current) return;
     busy.current = true;
@@ -390,7 +392,7 @@ function Answer({ attempt, path }: { attempt: Attempt; path: string }) {
   const [left, tick] = useState(
     Math.max(0, Math.ceil((end - Date.now()) / 1000)),
   );
-  const key = useRef(crypto.randomUUID()),
+  const key = useRef(eventId()),
     busy = useRef(false),
     [sending, lock] = useState(false);
   const q = attempt.questions[index],
@@ -528,7 +530,7 @@ function Answer({ attempt, path }: { attempt: Attempt; path: string }) {
 export function Quiz({ path }: { path: string }) {
   const [attempt, set] = useState<Attempt>(),
     [status, update] = useState(""),
-    key = useRef(crypto.randomUUID());
+    key = useRef(eventId());
   return attempt ? (
     <Answer attempt={attempt} path={path} />
   ) : (
@@ -566,7 +568,7 @@ type Task = {
 export function Assignment({ path }: { path: string }) {
   const [status, set] = useState(""),
     [busy, lock] = useState(false),
-    key = useRef(crypto.randomUUID());
+    key = useRef(eventId());
   return (
     <Remote<Task> path={path}>
       {(task) => (

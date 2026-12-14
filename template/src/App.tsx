@@ -5,6 +5,7 @@ import {
   enc,
   href,
   lms,
+  siteKey,
   request,
   message,
   safeUrl,
@@ -115,7 +116,7 @@ function Login({ next }: { next: string }) {
             await request("/auth/frontend/login", {
               username: form.get("username"),
               password: form.get("password"),
-              siteKey: import.meta.env.VITE_SITE_KEY || "react-olc",
+              siteKey: siteKey(),
             });
             location.replace(next.startsWith("?") ? next : href("mine"));
           } catch (e) {

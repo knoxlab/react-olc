@@ -3,6 +3,12 @@ import { createHash, createHmac } from "node:crypto";
 import { zipSync, unzipSync } from "fflate";
 import { parse, stringify } from "yaml";
 import assert from "node:assert/strict";
+import { posix } from "node:path";
+import { build } from "vite";
+
+// Build fresh assets before capturing the package checksums. No Node runtime
+// is required on the importing server in AUTO or NEVER mode.
+await build({ build: { emptyOutDir: true } });
 process.chdir("..");
 const required = [
   "course",
@@ -31,6 +37,24 @@ for (const name of [
   "package-site.mjs",
 ])
   add("template/" + name);
+const dist = "template/dist/";
+const webapp = {};
+for (const file of readdirSync(dist, {
+  recursive: true,
+  withFileTypes: true,
+})) {
+  if (!file.isFile()) continue;
+  const path = posix.join(file.parentPath.replaceAll("\\", "/"), file.name);
+  assert.ok(path.startsWith(dist) && !path.endsWith(".map"));
+  add(path);
+  webapp[path.slice(dist.length)] = files[path];
+}
+const html = webapp["index.html"].toString();
+const assets = [...html.matchAll(/(?:href|src)="\.\/(assets\/[^"]+)"/g)];
+for (const suffix of [".js", ".css"]) {
+  assert.ok(assets.some(([, path]) => path.endsWith(suffix)));
+}
+for (const [, path] of assets) assert.ok(webapp[path]?.length, path);
 add("template/package-lock.json");
 for (const name of required) {
   const model = parse(files["models/olc_" + name + ".yaml"].toString());
@@ -86,6 +110,7 @@ const archive = zipSync({
 const unpacked = unzipSync(archive);
 for (const [p, digest] of Object.entries(manifest.checksums))
   assert.equal(hash(unpacked[p]), digest);
+writeFileSync("react-olc-webapp.zip", zipSync(webapp));
 writeFileSync(process.env.OLC_PACKAGE_PATH || "react-olc.zip", archive);
 console.log(
   "七个模型、分类根定义、React 入口、主题和结业规则检查通过。已校验 " +

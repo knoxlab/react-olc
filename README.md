@@ -24,10 +24,14 @@ npm run build
 npm run package
 ```
 
-dist 为静态客户端，ssr 为独立 Node 渲染模块。npm run package 生成仓库根目录 react-olc.zip，按白名单打包，写入 SHA-256 摘要并回读校验。ZIP 不携带课程、题目实例、人员、学习数据、演示脚本或依赖。默认没有密钥时输出未签名包。平台 ENFORCE 策略要求可信签名。由受信任的构建环境提供 POWERCMS_PKG_SIGNING_KEY_DEV 和匹配的 OLC_KEY_ID（默认 dev-2026）后重新执行 npm run package，即可生成 HMAC-SHA256 签名包。密钥不得写入仓库或前端环境变量。请使用本项目打包命令，避免把本地文件一并归档。
+dist 为静态客户端，ssr 为独立 Node 渲染模块。npm run package 生成仓库根目录 react-olc.zip，自动重新构建并包含 template/dist，按白名单打包，写入 SHA-256 摘要并回读校验。ZIP 不携带课程、题目实例、人员、学习数据、演示脚本或依赖。默认没有密钥时输出未签名包。平台 ENFORCE 策略要求可信签名。由受信任的构建环境提供 POWERCMS_PKG_SIGNING_KEY_DEV 和匹配的 OLC_KEY_ID（默认 dev-2026）后重新执行 npm run package，即可生成 HMAC-SHA256 签名包。密钥不得写入仓库或前端环境变量。请使用本项目打包命令，避免把本地文件一并归档。
 
 浏览器回归脚本为 template/tests/smoke.cjs。在演示服务运行时，从已安装 playwright 和 Chromium 的环境执行 node tests/smoke.cjs，可选 CHROMIUM 指定浏览器路径。演示与测试脚本仅随源码分发。
 
 ## 使用范围
 
 默认接入平台 Delivery、前台登录、视频断点与统计采集。选课、课程聚合、授权课件、考核、签发及验证需要学习业务域，详见 [初始化和接口约定](docs/integration.md)。站点包不创建业务表、后台角色或管理 API，也不包含答案判定和证书签名逻辑。上线须另行完成真实环境的权限、发布、性能和安全验收。
+
+## 已导入站点返回 404
+
+先确认导入报告的实际 siteKey 和 webappsPath。若站点存在、已启用 webapps 但缺少入口，可备份该站点原有静态目录，把 react-olc-webapp.zip 内的 index.html 和 assets/ 直接放在 powercms.webapps.root 下的实际站点键目录，保持服务进程可读。不要把恢复包导入 CMS，也不要覆盖站点模型。访问 /powernexus/webapps/{siteKey}/，检查 HTML、JS 和 CSS 均返回 200。恢复包仅含前端文件。完整包 react-olc.zip 支持 AUTO 和 NEVER 模式直接部署，ALWAYS 模式仍需服务器安装 Node 和 npm。

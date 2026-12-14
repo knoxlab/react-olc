@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 declare global {
   interface Window {
+    __POWERCMS_SITE_KEY__?: string;
     __POWERCMS_SITE_ID__?: string;
     __POWERCMS_API_BASE__?: string;
   }
@@ -122,6 +123,22 @@ export function mapCatalog(
 }
 export const site = () =>
   window.__POWERCMS_SITE_ID__ || import.meta.env.VITE_SITE_ID || "";
+export const siteKey = () =>
+  window.__POWERCMS_SITE_KEY__ || import.meta.env.VITE_SITE_KEY || "react-olc";
+
+// randomUUID is restricted to secure contexts. getRandomValues also works
+// on HTTP demo deployments. These IDs identify events, never users.
+export function eventId(): string {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  return Array.from(
+    bytes,
+    (b, i) =>
+      ([4, 6, 8, 10].includes(i) ? "-" : "") + b.toString(16).padStart(2, "0"),
+  ).join("");
+}
 export const base = () => window.__POWERCMS_API_BASE__ || "/api/v1";
 export const enc = encodeURIComponent;
 export const lms = () => "/frontend/sites/" + enc(site()) + "/learning";
@@ -145,12 +162,12 @@ export class Failure extends Error {
 export async function request<T>(
   path: string,
   body?: unknown,
-  key = crypto.randomUUID() as string,
+  key?: string,
 ): Promise<T> {
   const headers = new Headers({ Accept: "application/json" });
   const post = body !== undefined;
   if (post) {
-    headers.set("Idempotency-Key", key);
+    headers.set("Idempotency-Key", key ?? eventId());
     if (!(body instanceof FormData))
       headers.set("Content-Type", "application/json");
     const token = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/)?.[1];

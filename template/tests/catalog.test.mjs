@@ -79,3 +79,22 @@ test("个人页、搜索和证书验证禁用索引", () => {
       /noindex,follow/,
     );
 });
+test("HTTP 站点缺少 randomUUID 时仍可生成事件标识", async () => {
+  const { eventId } = await server.ssrLoadModule("/src/api.ts");
+  const original = Object.getOwnPropertyDescriptor(crypto, "randomUUID");
+  Object.defineProperty(crypto, "randomUUID", {
+    value: undefined,
+    configurable: true,
+  });
+  try {
+    const id = eventId();
+    assert.match(
+      id,
+      /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/,
+    );
+    assert.notEqual(id, eventId());
+  } finally {
+    if (original) Object.defineProperty(crypto, "randomUUID", original);
+    else delete crypto.randomUUID;
+  }
+});
