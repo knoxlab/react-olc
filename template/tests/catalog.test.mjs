@@ -98,3 +98,29 @@ test("HTTP 站点缺少 randomUUID 时仍可生成事件标识", async () => {
     else delete crypto.randomUUID;
   }
 });
+
+test("空站 SSR 保留品牌、课程预告、指引与登录入口", () => {
+  const { html } = render(template, base, "/", []);
+  for (const text of [
+    "academy.svg",
+    "study.svg",
+    "soon.svg",
+    "登录学习",
+    "课程即将上线",
+    "学习指引",
+    "证书验证",
+  ])
+    assert.ok(html.includes(text), text);
+  assert.doesNotMatch(html, /推荐课程|最新上线|学习进度已上报/);
+});
+test("推荐与最新分区展示不同课程，分类计数按顶级学科汇总", () => {
+  const { html } = render(template, base, "/", courses);
+  assert.doesNotMatch(html, /课程即将上线/);
+  assert.match(html, /3 门课程/);
+  for (const c of courses)
+    assert.equal(
+      html.split('href="?p=course%2F' + c.id + '"').length - 1,
+      1,
+      c.title,
+    );
+});

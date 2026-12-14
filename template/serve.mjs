@@ -14,11 +14,15 @@ createServer(async (req, res) => {
     const path = new URL(req.url, base).pathname;
     if (
       path.startsWith(base.pathname + "assets/") &&
-      /^[\w-]+\.(js|css)$/.test(path.slice(base.pathname.length + 7))
+      /^[\w-]+\.(js|css|svg)$/.test(path.slice(base.pathname.length + 7))
     ) {
       res.setHeader(
         "Content-Type",
-        path.endsWith(".js") ? "text/javascript" : "text/css",
+        path.endsWith(".svg")
+          ? "image/svg+xml"
+          : path.endsWith(".js")
+            ? "text/javascript"
+            : "text/css",
       );
       return res.end(readFileSync("dist/assets/" + path.split("/").pop()));
     }

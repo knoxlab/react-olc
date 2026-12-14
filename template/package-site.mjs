@@ -25,6 +25,8 @@ function add(path) {
   files[path] = readFileSync(path);
 }
 add("template/package.json");
+for (const file of ["academy.svg", "study.svg", "soon.svg"])
+  add("template/public/assets/" + file);
 for (const dir of ["models", "search", "workflows", "docs", "template/src"]) {
   for (const name of readdirSync(dir))
     if (/^[\w.-]+\.(yaml|md|tsx?|css)$/.test(name)) add(dir + "/" + name);
@@ -49,6 +51,8 @@ for (const file of readdirSync(dist, {
   add(path);
   webapp[path.slice(dist.length)] = files[path];
 }
+for (const name of ["academy.svg", "study.svg", "soon.svg"])
+  assert.ok(webapp["assets/" + name]?.length, name);
 const html = webapp["index.html"].toString();
 const assets = [...html.matchAll(/(?:href|src)="\.\/(assets\/[^"]+)"/g)];
 for (const suffix of [".js", ".css"]) {

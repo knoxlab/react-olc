@@ -1,3 +1,4 @@
+import { Icon, Guide, Empty, Search } from "./ui";
 import { useState } from "react";
 import {
   type Course,
@@ -40,36 +41,6 @@ export function Cover({ course: c }: { course: Course }) {
     </div>
   );
 }
-export function Empty({
-  children = "暂无课程",
-}: {
-  children?: React.ReactNode;
-}) {
-  return (
-    <div className="empty">
-      <strong>{children}</strong>
-      <p>
-        <a href={href("catalog")}>浏览全部课程 →</a>
-      </p>
-    </div>
-  );
-}
-export function Search({ q = "" }: { q?: string }) {
-  return (
-    <form className="search" method="get">
-      <input type="hidden" name="p" value="search" />
-      <button aria-label="搜索">⚲</button>
-      <input
-        aria-label="搜索课程或讲师"
-        type="search"
-        name="q"
-        placeholder="搜索课程 / 讲师"
-        defaultValue={q}
-        maxLength={100}
-      />
-    </form>
-  );
-}
 export function Card({ c, s }: { c: Course; s?: Study }) {
   return (
     <a className="card" href={s?.enrolled ? study(c, s.chapter) : detail(c)}>
@@ -78,110 +49,159 @@ export function Card({ c, s }: { c: Course; s?: Study }) {
         {c.featured && <small className="pill">推荐</small>}{" "}
         <small>{c.level}</small>
         <h3>{c.title}</h3>
-        <p>
-          {c.teachers.join("、")} · {c.subject}
-        </p>
+        <p>{[c.teachers.join("、"), c.subject].filter(Boolean).join(" · ")}</p>
         {s?.enrolled ? (
           <>
             <progress max="100" value={s.progress} />
             <p>
-              {s.progress}% · {s.completed ? "已完成" : "继续学习 →"} {s.last}
+              {s.progress}% · {s.completed ? "已完成" : "继续学习"}{" "}
+              {c.chapters.find((x) => x.id === s.chapter)?.title} {s.last}
             </p>
           </>
         ) : (
-          <small>
-            {c.chapters.length} 节　·　{Math.ceil(duration(c) / 60)} 分钟　
-            {c.tags.join(" / ")}
+          <small className="facts">
+            <span>
+              <Icon name="book" /> {c.chapters.length} 节
+            </span>
+            <span>
+              <Icon name="clock" /> {Math.ceil(duration(c) / 60)} 分钟
+            </span>
+            {c.tags.length > 0 && <span>{c.tags.join(" / ")}</span>}
           </small>
         )}
       </div>
     </a>
   );
 }
-export function Home({ list, space }: { list: Course[]; space?: Space }) {
-  const featured = list.filter((c) => c.featured);
-  const c = featured[0] || list[0];
+export function Home({
+  list,
+  space,
+  username,
+}: {
+  list: Course[];
+  space?: Space;
+  username?: string;
+}) {
+  const featured = list.filter((c) => c.featured).slice(0, 4);
+  const recommendedIds = new Set(featured.map((c) => c.id));
+  const latest = list
+    .filter((c) => !recommendedIds.has(c.id))
+    .sort((a, b) => (b.updated || "").localeCompare(a.updated || ""))
+    .slice(0, 4);
+  const groups = new Map<string, number>();
+  for (const c of list) {
+    const name = c.subject.split("/")[0];
+    if (name) groups.set(name, (groups.get(name) || 0) + 1);
+  }
   const recent = space?.courses
-    .filter((s) => s.enrolled && !s.completed)
+    .filter(
+      (s) => s.enrolled && !s.completed && list.some((c) => c.id === s.id),
+    )
     .slice(0, 2);
-  if (!c) return <Empty />;
+  const icons = ["play", "graph", "stack", "globe"] as const;
+  function shelf(title: string, items: Course[]) {
+    return (
+      items.length > 0 && (
+        <section>
+          <h2>
+            {title}
+            <a href={href("catalog")}>
+              全部课程 <Icon name="arrow" />
+            </a>
+          </h2>
+          <div className="grid">
+            {items.map((c) => (
+              <Card key={c.id} c={c} />
+            ))}
+          </div>
+        </section>
+      )
+    );
+  }
   return (
-    <>
-      <section className="hero">
-        <div className="wrap split">
-          <div>
-            <small className="pill">
-              {c.featured ? "本周推荐" : "最新课程"}
-            </small>
-            <h1>{c.title}</h1>
-            <p>{c.subtitle || c.summary}</p>
-            <a className="primary" href={detail(c)}>
-              立即开始学习
+    <main className="wrap home">
+      <section className="welcome">
+        <div>
+          <h1>
+            让每一次学习，
+            <br />
+            都成为<span>成长的起点</span>
+          </h1>
+          <p>
+            探索优质课程，掌握实用技能，
+            <wbr />
+            记录你的每一步进步。
+          </p>
+          <div className="actions">
+            <a
+              className="primary"
+              href={href(list.length ? "catalog" : username ? "mine" : "login")}
+            >
+              {list.length ? "浏览课程" : username ? "我的学习" : "登录学习"}{" "}
+              <Icon name="arrow" />
+            </a>
+            <a className="outline" href={href("verify")}>
+              <Icon name="shield" />
+              证书验证
             </a>
           </div>
-          <Cover course={c} />
         </div>
+        <img className="illustration" alt="" src="./assets/study.svg" />
       </section>
       {!!recent?.length && (
-        <section className="wrap">
+        <section>
           <h2>
-            继续学习<a href={href("mine")}>查看我的课程 →</a>
+            继续学习
+            <a href={href("mine")}>
+              查看我的课程 <Icon name="arrow" />
+            </a>
           </h2>
-          <div className="pair">
-            {recent.map((s) => {
-              const item = list.find((i) => i.id === s.id);
-              return (
-                item && (
-                  <a className="box" key={s.id} href={study(item, s.chapter)}>
-                    <b>{item.title}</b>
-                    <progress max="100" value={s.progress} />
-                    <small>
-                      已完成 {s.done.length} / {item.chapters.length} 节　·　
-                      {s.progress}%　·　{s.last}
-                    </small>
-                  </a>
-                )
-              );
-            })}
+          <div className="pair rows">
+            {recent.map((s) => (
+              <Card key={s.id} c={list.find((c) => c.id === s.id)!} s={s} />
+            ))}
           </div>
         </section>
       )}
-      <section className="muted">
-        <div className="wrap">
+      {groups.size > 0 && (
+        <section>
           <h2>按分类浏览</h2>
-          <div className="grid">
-            {[...new Set(list.map((x) => x.subject.split("/")[0]))]
-              .filter(Boolean)
-              .map((name, i) => (
-                <a
-                  className="box"
-                  key={name}
-                  href={href("catalog") + "&subject=" + enc(name)}
-                >
-                  <i>{["▣", "▥", "◇", "◎"][i % 4]}</i>
-                  {name}
-                </a>
-              ))}
+          <div className="grid categories">
+            {Array.from(groups, ([name, count], i) => (
+              <a
+                className="box"
+                key={name}
+                href={href("catalog") + "&subject=" + enc(name)}
+              >
+                <span className="tile">
+                  <Icon name={icons[i % 4]} />
+                </span>
+                <div>
+                  <b>{name}</b>
+                  <small>{count} 门课程</small>
+                </div>
+                <Icon name="arrow" />
+              </a>
+            ))}
           </div>
-        </div>
-      </section>
-      <section className="wrap">
-        <h2>
-          推荐课程<a href={href("catalog")}>全部课程 →</a>
-        </h2>
-        <div className="grid">
-          {(featured.length ? featured : list).slice(0, 4).map((x) => (
-            <Card key={x.id} c={x} />
-          ))}
-        </div>
-        <h2>最新上线</h2>
-        <div className="grid">
-          {list.slice(0, 4).map((x) => (
-            <Card key={x.id} c={x} />
-          ))}
-        </div>
-      </section>
-    </>
+        </section>
+      )}
+      {shelf("推荐课程", featured)}
+      {shelf("最新上线", latest)}
+      {!list.length && (
+        <section>
+          <h2>课程中心</h2>
+          <div className="coming box">
+            <img src="./assets/soon.svg" alt="" />
+            <div>
+              <h3>课程即将上线</h3>
+              <p>首批课程正在准备中，欢迎稍后回来查看。</p>
+            </div>
+          </div>
+        </section>
+      )}
+      <Guide />
+    </main>
   );
 }
 export function selectCourses(
@@ -239,7 +259,7 @@ export function Catalog({
     return "?" + next;
   }
   const facet = (key: string, title: string, values: string[]) => (
-    <div className="muted filters">
+    <div className={"muted filters " + key}>
       <h3>{title}</h3>
       {["", ...new Set(values.filter(Boolean))].map((v) => (
         <a
@@ -247,7 +267,9 @@ export function Catalog({
           className={(params.get(key) || "") === v ? "selected" : ""}
           href={link(key, v)}
         >
-          {v || "全部"}
+          {key === "subject" && v.includes("/")
+            ? "　" + v.split("/").at(-1)
+            : v || "全部"}
           {key === "subject"
             ? " (" +
               list.filter(
@@ -270,6 +292,7 @@ export function Catalog({
           <Search q={params.get("q") || ""} />
         </>
       )}
+      {!search && <h1>课程中心</h1>}
       <div className="columns">
         <aside>
           {facet(
@@ -314,13 +337,21 @@ export function Catalog({
             ))}
           </div>
           {!total && <Empty>未找到符合条件的课程</Empty>}
-          <div className="pager">
-            {page > 1 && <a href={link("page", String(page - 1))}>← 上一页</a>}{" "}
-            {page} / {pages}{" "}
-            {page < pages && (
-              <a href={link("page", String(page + 1))}>下一页 →</a>
-            )}
-          </div>
+          {pages > 1 && (
+            <div className="pager">
+              {page > 1 && (
+                <a href={link("page", String(page - 1))}>
+                  <Icon name="back" /> 上一页
+                </a>
+              )}{" "}
+              {page} / {pages}{" "}
+              {page < pages && (
+                <a href={link("page", String(page + 1))}>
+                  下一页 <Icon name="arrow" />
+                </a>
+              )}
+            </div>
+          )}
         </section>
       </div>
     </main>
@@ -432,8 +463,8 @@ export function Detail({
           <h2 id="ratings">课程评价</h2>
           {c.ratings
             ? Object.entries(c.ratings).map(([k, v]) => (
-                <b key={k}>
-                  {k} {v} / 5　
+                <b className="rating" key={k}>
+                  {k} {v} / 5
                 </b>
               ))
             : "暂无评价"}
@@ -442,7 +473,9 @@ export function Detail({
           <h3>选课与结业</h3>
           <p>{c.conditions}</p>
           {c.criteria?.map((t) => (
-            <p key={t}>✓ {t}</p>
+            <p key={t}>
+              <Icon name="check" /> {t}
+            </p>
           ))}
           {enroll}
         </aside>

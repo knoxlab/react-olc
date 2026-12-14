@@ -14,7 +14,7 @@ import {
   time,
   href,
 } from "./api";
-import { Empty } from "./catalog";
+import { Empty, Icon, Loading } from "./ui";
 
 export function Remote<T>({
   path,
@@ -39,13 +39,13 @@ export function Remote<T>({
     };
   }, [path]);
   return error ? (
-    <Empty>
+    <Empty error>
       {error} <button onClick={() => location.reload()}>重试</button>
     </Empty>
   ) : data ? (
     children(data)
   ) : (
-    <p role="status">正在加载…</p>
+    <Loading />
   );
 }
 type Lesson = {
@@ -307,7 +307,7 @@ function Reader({ lesson, path }: { lesson: Lesson; path: string }) {
 export function Learn({ c, id, s }: { c: Course; id: string; s?: Study }) {
   const index = c.chapters.findIndex((x) => x.id === id),
     x = c.chapters[index];
-  if (!x) return <Empty>章节已下架</Empty>;
+  if (!x) return <Empty error>章节已下架</Empty>;
   const path = lms() + "/courses/" + enc(c.id) + "/chapters/" + enc(id);
   return (
     <main className="sidebar classroom">
@@ -333,7 +333,7 @@ export function Learn({ c, id, s }: { c: Course; id: string; s?: Study }) {
         </p>
         <div className="between">
           <a href={index ? study(c, c.chapters[index - 1].id) : detail(c)}>
-            ← {index ? "上一节" : "课程详情"}
+            <Icon name="back" /> {index ? "上一节" : "课程详情"}
           </a>
           <a
             className="primary"
@@ -343,25 +343,29 @@ export function Learn({ c, id, s }: { c: Course; id: string; s?: Study }) {
                 : href("mine")
             }
           >
-            {index + 1 < c.chapters.length ? "下一节" : "我的学习"} →
+            {index + 1 < c.chapters.length ? "下一节" : "我的学习"}{" "}
+            <Icon name="arrow" />
           </a>
         </div>
       </section>
       <aside>
-        <h3>章节目录</h3>
-        <p>
-          已完成 {s?.done.length || 0} / {c.chapters.length} 节
-        </p>
-        <progress value={s?.progress || 0} max="100" />
-        {c.chapters.map((item, i) => (
-          <a
-            className={i === index ? "selected" : ""}
-            key={item.id}
-            href={study(c, item.id)}
-          >
-            {s?.done.includes(item.id) ? "✓" : "○"}　{i + 1}. {item.title}
-          </a>
-        ))}
+        <details open>
+          <summary>章节目录</summary>
+          <p>
+            已完成 {s?.done.length || 0} / {c.chapters.length} 节
+          </p>
+          <progress value={s?.progress || 0} max="100" />
+          {c.chapters.map((item, i) => (
+            <a
+              className={i === index ? "selected" : ""}
+              key={item.id}
+              href={study(c, item.id)}
+            >
+              <Icon name={s?.done.includes(item.id) ? "check" : "circle"} />　
+              {i + 1}. {item.title}
+            </a>
+          ))}
+        </details>
       </aside>
     </main>
   );
@@ -430,7 +434,7 @@ function Answer({ attempt, path }: { attempt: Attempt; path: string }) {
   }, [left]);
   if (result)
     return (
-      <Empty>
+      <Empty success>
         {result} <a href={href("records")}>查看成绩</a>
       </Empty>
     );
@@ -439,7 +443,9 @@ function Answer({ attempt, path }: { attempt: Attempt; path: string }) {
       <div>
         <p className="between">
           第 {index + 1} / {attempt.questions.length} 题{" "}
-          <b className="danger">剩余 {time(left)}</b>
+          <b className="danger">
+            <Icon name="clock" /> 剩余 {time(left)}
+          </b>
         </p>
         <fieldset className="box" disabled={!left || sending}>
           <legend>
@@ -481,14 +487,14 @@ function Answer({ attempt, path }: { attempt: Attempt; path: string }) {
         </fieldset>
         <div className="between">
           <button disabled={!index} onClick={() => go(index - 1)}>
-            ← 上一题
+            <Icon name="back" /> 上一题
           </button>
           <button
             className="primary"
             disabled={index === attempt.questions.length - 1}
             onClick={() => go(index + 1)}
           >
-            下一题 →
+            下一题 <Icon name="arrow" />
           </button>
         </div>
       </div>
@@ -616,6 +622,7 @@ export function Assignment({ path }: { path: string }) {
               <textarea name="text" disabled={!task.allowed} />
             </label>
             <label className="upload">
+              <Icon name="upload" />
               附件上传 · {task.formats.join(" / ")} · ≤ {task.maxMB} MB
               <input
                 disabled={!task.allowed}

@@ -1,3 +1,4 @@
+import { Loading } from "./ui";
 import { createRoot } from "react-dom/client";
 import { App, type Props } from "./App";
 import { catalog, request, lms, message, site } from "./api";
@@ -8,11 +9,7 @@ const page = (params.get("p") || "home").split("/")[0];
 const props: Props = { params, list: [] };
 async function boot() {
   if (!document.getElementById("root")?.hasChildNodes())
-    root.render(
-      <p className="empty" role="status">
-        正在加载…
-      </p>,
-    );
+    root.render(<Loading />);
   try {
     const auth = await request<{
       authenticated: boolean;
@@ -62,6 +59,12 @@ async function boot() {
     (props.list.find((x) => "course/" + x.id === params.get("p"))?.title ||
       (
         {
+          login: "会员登录",
+          help: "帮助中心",
+          teachers: "讲师介绍",
+          learn: "章节学习",
+          quiz: "章节测验",
+          assignment: "作业提交",
           mine: "我的学习",
           records: "学习记录",
           certificates: "我的证书",

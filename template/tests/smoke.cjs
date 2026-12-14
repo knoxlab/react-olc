@@ -56,7 +56,7 @@ const assert = require("node:assert/strict");
       await page.locator("[name=number]").fill(number);
       await page.getByRole("button", { name: "验证", exact: true }).click();
       await page
-        .getByText(number === "DEMO-01" ? "✓ 证书有效" : "不可验证", {
+        .getByText(number === "DEMO-01" ? "证书有效" : "不可验证", {
           exact: false,
         })
         .last()
@@ -65,7 +65,10 @@ const assert = require("node:assert/strict");
     await page.setViewportSize({ width: 375, height: 812 });
     await goto("home", "按分类浏览");
     await page.getByRole("button", { name: "导航菜单" }).click();
-    await page.getByText("证书验证", { exact: true }).waitFor();
+    await page
+      .locator("#navigation")
+      .getByText("证书验证", { exact: true })
+      .waitFor();
     await page.screenshot({
       path: require("node:os").tmpdir() + "/olc-mobile.png",
     });

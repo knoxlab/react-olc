@@ -2,6 +2,12 @@
 
 PowerCMS 12 的 React 站点蓝图。对应主项目 docs/course-learning-center-requirements-specification.md 第 4 节、FR-LMS-092～094 和 14 页 UI 参考稿。项目提供七个内容模型、学员端 P-01～P-11、主题、公开页 SSR 入口及后台配置参考。P-12 由主平台管理端承载。
 
+## 1.1.0 视觉更新
+
+品牌图标、首页主视觉和课程预告均为本地 SVG。没有公开课程时提供登录、验证及学习指引，目录接口失败时显示可重试的错误提示。课程上架后按可见数据展示分类、推荐及最新课程。平台已有站点可只更新 react-olc-webapp.zip 中的静态文件。
+
+构建后保持本机演示服务运行，使用与 smoke.cjs 相同的 Playwright 环境执行 node tests/layout.cjs，可验证四种视口、空站、断网、子路径及移动端章节折叠。截图写入系统临时目录的 olc-1.1.0 子目录。
+
 ## 运行
 
 使用 Node 22.12+ 或 Node 20.19+，在 template 目录执行以下命令。
