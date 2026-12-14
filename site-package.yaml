@@ -1,0 +1,24 @@
+schemaVersion: "1.0"
+packageId: com.powercms.samples.react-olc
+name: 课程学习中心
+version: 1.0.0
+cmsVersionRange: ">=12.0.0"
+siteKey: react-olc
+vendor:
+  name: PowerCMS Samples
+  contact: samples@powercms.local
+license:
+  spdx: MIT
+  name: MIT License
+templateRuntime:
+  type: REACT
+  nodeVersion: "20"
+entrypoints:
+  build: npm run build
+  output: dist
+requiredCapabilities:
+  - content-type
+  - template-react
+  - media
+  - search
+  - workflow

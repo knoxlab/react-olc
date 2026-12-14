@@ -1,0 +1,51 @@
+code: olc_question
+name: 题目
+fields:
+  - code: kind_s
+    name: 题型
+    fieldType: ENUM
+    required: true
+    fieldConfig:
+      options:
+        - {value: 单选, label: 单选}
+        - {value: 多选, label: 多选}
+        - {value: 判断, label: 判断}
+        - {value: 填空, label: 填空}
+        - {value: 简答, label: 简答}
+  - code: stem_t
+    name: 题干
+    fieldType: LONG_TEXT
+    required: true
+  - code: options
+    name: 选项
+    fieldType: REPEAT_GROUP
+    fieldConfig:
+      minItems: 0
+    fields:
+      - code: option_s
+        name: 选项文本
+        fieldType: STRING
+        required: true
+  - code: answer_t
+    name: 受限标准答案
+    fieldType: LONG_TEXT
+    required: true
+  - code: explanation_t
+    name: 解析
+    fieldType: LONG_TEXT
+  - code: points_i
+    name: 分值
+    fieldType: INTEGER
+    required: true
+  - code: level_s
+    name: 难度
+    fieldType: ENUM
+    required: true
+    fieldConfig:
+      options:
+        - {value: 易, label: 易}
+        - {value: 中, label: 中}
+        - {value: 难, label: 难}
+  - code: skills_ss
+    name: 知识点
+    fieldType: TAG

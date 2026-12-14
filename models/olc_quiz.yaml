@@ -1,0 +1,46 @@
+code: olc_quiz
+name: 测验
+fields:
+  - code: strategy_s
+    name: 组卷策略
+    fieldType: ENUM
+    required: true
+    fieldConfig:
+      options:
+        - {value: 固定, label: 固定}
+        - {value: 随机, label: 随机}
+  - code: questions
+    name: 固定试题
+    fieldType: REPEAT_GROUP
+    fieldConfig:
+      minItems: 0
+    fields:
+      - code: question_s
+        name: 固定试题内容ID
+        fieldType: CONTENT_REF
+        required: true
+  - code: skills_ss
+    name: 抽题标签
+    fieldType: TAG
+  - code: count_i
+    name: 抽题数
+    fieldType: INTEGER
+  - code: minutes_i
+    name: 时限分钟
+    fieldType: INTEGER
+    required: true
+  - code: pass_i
+    name: 及格分
+    fieldType: INTEGER
+    required: true
+  - code: attempts_i
+    name: 允许次数
+    fieldType: INTEGER
+    required: true
+  - code: explain_b
+    name: 显示解析
+    fieldType: BOOLEAN
+    required: true
+  - code: deadline_dt
+    name: 截止时间
+    fieldType: DATE_TIME

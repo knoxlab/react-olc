@@ -1,0 +1,81 @@
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createServer } from "vite";
+import { courses } from "./fixtures.mjs";
+const server = await createServer({
+  server: { middlewareMode: true, hmr: false },
+  appType: "custom",
+});
+after(() => server.close());
+const { selectCourses } = await server.ssrLoadModule("/src/catalog.tsx");
+const { mapCatalog, safeUrl } = await server.ssrLoadModule("/src/api.ts");
+const { render, sitemap } = await server.ssrLoadModule("/src/render.tsx");
+const template = readFileSync("index.html", "utf8"),
+  base = "https://test.invalid/";
+test("组合筛选与分页", () => {
+  assert.equal(
+    selectCourses(
+      courses,
+      new URLSearchParams("q=sql&tag=Excel&subject=计算机与编程&level=中级"),
+    ).total,
+    1,
+  );
+  assert.equal(
+    selectCourses(Array(40).fill(courses[0]), new URLSearchParams("page=2"))
+      .results.length,
+    20,
+  );
+  assert.equal(
+    selectCourses(courses, new URLSearchParams("status=在学")).total,
+    0,
+  );
+});
+test("章节按引用顺序解析，缺失引用不可见", () => {
+  const [c] = mapCatalog(
+    [
+      {
+        fields: {
+          chapters: [
+            { chapter_s: "2" },
+            { chapter_s: "3" },
+            { chapter_s: "1" },
+          ],
+        },
+      },
+    ],
+    [],
+    [{ id: "1" }, { id: "2" }],
+  );
+  assert.deepEqual(
+    c.chapters.map((x) => x.id),
+    ["2", "1"],
+  );
+  assert.equal(safeUrl("javascript:alert(1)"), undefined);
+});
+test("SSR 仅允许显式公开数据，防止脚本闭合及受限课程泄露", () => {
+  const feed = [
+    { ...courses[0], title: "</script><script>alert(1)</script>" },
+    { ...courses[1], public: false },
+  ];
+  const { html } = render(template, base, "?p=course/c0", feed);
+  assert.match(html, /application\/ld\+json/);
+  assert.match(html, /canonical/);
+  assert.doesNotMatch(html, /<script>alert|Python/);
+  assert.equal(render(template, base, "?p=course/c1", feed).status, 404);
+  assert.doesNotMatch(sitemap(base, feed), /c1/);
+});
+test("个人页、搜索和证书验证禁用索引", () => {
+  for (const route of [
+    "mine",
+    "verify",
+    "records",
+    "search",
+    "certificates",
+    "quiz/c0/task0",
+  ])
+    assert.match(
+      render(template, base, "?p=" + route, courses).html,
+      /noindex,follow/,
+    );
+});

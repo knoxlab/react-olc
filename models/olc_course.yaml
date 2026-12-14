@@ -1,0 +1,99 @@
+code: olc_course
+name: 课程
+fields:
+  - code: summary_t
+    name: 简介
+    fieldType: LONG_TEXT
+    required: true
+    publicIndex: true
+    adminIndex: true
+    filterable: true
+  - code: subtitle_s
+    name: 副标题
+    fieldType: STRING
+  - code: cover_s
+    name: 封面
+    fieldType: MEDIA_REF
+    required: true
+  - code: subject_s
+    name: 学科
+    fieldType: CATEGORY
+    required: true
+    publicIndex: true
+    adminIndex: true
+    filterable: true
+  - code: skills_ss
+    name: 技能
+    fieldType: TAG
+    publicIndex: true
+    adminIndex: true
+    filterable: true
+  - code: level_s
+    name: 难度
+    fieldType: ENUM
+    required: true
+    publicIndex: true
+    adminIndex: true
+    filterable: true
+    fieldConfig:
+      options:
+        - {value: 入门, label: 入门}
+        - {value: 中级, label: 中级}
+        - {value: 高级, label: 高级}
+  - code: audience_s
+    name: 适用对象
+    fieldType: STRING
+  - code: featured_b
+    name: 推荐
+    fieldType: BOOLEAN
+  - code: conditions_t
+    name: 选课条件
+    fieldType: LONG_TEXT
+  - code: instructors
+    name: 讲师
+    fieldType: REPEAT_GROUP
+    required: true
+    fieldConfig:
+      minItems: 1
+    fields:
+      - code: instructor_s
+        name: 讲师内容ID
+        fieldType: CONTENT_REF
+        required: true
+  - code: chapters
+    name: 章节目录
+    fieldType: REPEAT_GROUP
+    required: true
+    fieldConfig:
+      minItems: 1
+    fields:
+      - code: chapter_s
+        name: 章节目录内容ID
+        fieldType: CONTENT_REF
+        required: true
+  - code: quizzes
+    name: 测验
+    fieldType: REPEAT_GROUP
+    fieldConfig:
+      minItems: 0
+    fields:
+      - code: quiz_s
+        name: 测验内容ID
+        fieldType: CONTENT_REF
+        required: true
+  - code: assignments
+    name: 作业
+    fieldType: REPEAT_GROUP
+    fieldConfig:
+      minItems: 0
+    fields:
+      - code: assignment_s
+        name: 作业内容ID
+        fieldType: CONTENT_REF
+        required: true
+  - code: rule_s
+    name: 结业规则内容ID
+    fieldType: CONTENT_REF
+  - code: certificate_s
+    name: 证书模板
+    fieldType: MEDIA_REF

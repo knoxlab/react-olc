@@ -1,0 +1,29 @@
+{
+  "name": "powercms-react-olc",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/catalog.test.mjs",
+    "build": "vite build && vite build --ssr src/render.tsx --outDir ssr",
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "serve": "node serve.mjs",
+    "package": "node package-site.mjs",
+    "demo": "node tests/demo.mjs"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "latest",
+    "react": "latest",
+    "react-dom": "latest",
+    "typescript": "latest",
+    "vite": "latest"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "fflate": "^0.8.4",
+    "prettier": "^3.10.3",
+    "yaml": "^2.9.1"
+  }
+}

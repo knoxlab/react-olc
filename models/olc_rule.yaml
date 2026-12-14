@@ -1,0 +1,26 @@
+code: olc_rule
+name: 结业规则
+fields:
+  - code: progress_i
+    name: 学习进度百分比
+    fieldType: INTEGER
+    required: true
+  - code: quiz_b
+    name: 测验须通过
+    fieldType: BOOLEAN
+    required: true
+  - code: assignment_b
+    name: 作业须通过
+    fieldType: BOOLEAN
+    required: true
+  - code: score_i
+    name: 最低综合分
+    fieldType: INTEGER
+  - code: version_i
+    name: 规则版本
+    fieldType: INTEGER
+    required: true
+  - code: issue_b
+    name: 签发证书
+    fieldType: BOOLEAN
+    required: true

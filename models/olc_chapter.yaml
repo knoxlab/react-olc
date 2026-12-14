@@ -1,0 +1,51 @@
+code: olc_chapter
+name: 章节
+fields:
+  - code: sequence_i
+    name: 序号
+    fieldType: INTEGER
+    required: true
+  - code: kind_s
+    name: 形态
+    fieldType: ENUM
+    required: true
+    fieldConfig:
+      options:
+        - {value: 视频, label: 视频}
+        - {value: 图文, label: 图文}
+        - {value: 文档, label: 文档}
+  - code: body_t
+    name: 图文正文
+    fieldType: RICH_TEXT
+  - code: asset_s
+    name: 视频或文档
+    fieldType: MEDIA_REF
+  - code: duration_i
+    name: 时长秒
+    fieldType: INTEGER
+    required: true
+  - code: counted_b
+    name: 计入进度
+    fieldType: BOOLEAN
+    required: true
+  - code: trial_b
+    name: 允许试学
+    fieldType: BOOLEAN
+  - code: transcript_t
+    name: 文字稿
+    fieldType: LONG_TEXT
+  - code: captions_s
+    name: 字幕
+    fieldType: MEDIA_REF
+  - code: completion_s
+    name: 完成方式
+    fieldType: ENUM
+    fieldConfig:
+      options:
+        - {value: 手动, label: 手动}
+        - {value: 到底, label: 到底}
+        - {value: 停留, label: 停留}
+        - {value: 播放, label: 播放}
+  - code: seconds_i
+    name: 最少停留秒数
+    fieldType: INTEGER

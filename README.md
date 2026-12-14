@@ -1,0 +1,33 @@
+# react-olc · 课程学习中心
+
+PowerCMS 12 的 React 站点蓝图。对应主项目 docs/course-learning-center-requirements-specification.md 第 4 节、FR-LMS-092～094 和 14 页 UI 参考稿。项目提供七个内容模型、学员端 P-01～P-11、主题、公开页 SSR 入口及后台配置参考。P-12 由主平台管理端承载。
+
+## 运行
+
+使用 Node 22.12+ 或 Node 20.19+，在 template 目录执行以下命令。
+
+```sh
+npm ci
+npm run demo
+```
+
+打开 http://127.0.0.1:5187/ 。本机预览使用独立内存数据，可选课、切换章节、交卷、提交作业和验证 DEMO-01。仅供界面测试，不要输入真实账号或上传真实文件。重启后重置，不提供真实音视频、判分、证书或附件存储。
+
+正式开发使用 npm run dev，默认代理到 localhost:8080。配置 VITE_SITE_ID 或由平台注入 window.__POWERCMS_SITE_ID__，站点键 VITE_SITE_KEY 默认 react-olc。可用 window.__POWERCMS_API_BASE__ 指定同源 API 根。生产模式不回退到演示数据。
+
+## 构建与导入
+
+```sh
+npm run typecheck
+npm test
+npm run build
+npm run package
+```
+
+dist 为静态客户端，ssr 为独立 Node 渲染模块。npm run package 生成仓库根目录 react-olc.zip，按白名单打包，写入 SHA-256 摘要并回读校验。ZIP 不携带课程、题目实例、人员、学习数据、演示脚本或依赖。默认没有密钥时输出未签名包。平台 ENFORCE 策略要求可信签名。由受信任的构建环境提供 POWERCMS_PKG_SIGNING_KEY_DEV 和匹配的 OLC_KEY_ID（默认 dev-2026）后重新执行 npm run package，即可生成 HMAC-SHA256 签名包。密钥不得写入仓库或前端环境变量。请使用本项目打包命令，避免把本地文件一并归档。
+
+浏览器回归脚本为 template/tests/smoke.cjs。在演示服务运行时，从已安装 playwright 和 Chromium 的环境执行 node tests/smoke.cjs，可选 CHROMIUM 指定浏览器路径。演示与测试脚本仅随源码分发。
+
+## 使用范围
+
+默认接入平台 Delivery、前台登录、视频断点与统计采集。选课、课程聚合、授权课件、考核、签发及验证需要学习业务域，详见 [初始化和接口约定](docs/integration.md)。站点包不创建业务表、后台角色或管理 API，也不包含答案判定和证书签名逻辑。上线须另行完成真实环境的权限、发布、性能和安全验收。

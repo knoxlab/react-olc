@@ -1,0 +1,34 @@
+code: olc_assignment
+name: 作业
+fields:
+  - code: description_t
+    name: 要求说明
+    fieldType: LONG_TEXT
+    required: true
+  - code: deadline_dt
+    name: 截止时间
+    fieldType: DATE_TIME
+    required: true
+  - code: formats_s
+    name: 附件白名单
+    fieldType: STRING
+    required: true
+  - code: size_i
+    name: 大小上限MB
+    fieldType: INTEGER
+    required: true
+  - code: grading_s
+    name: 批改方式
+    fieldType: ENUM
+    required: true
+    fieldConfig:
+      options:
+        - {value: 人工, label: 人工}
+        - {value: 样例对照, label: 样例对照}
+  - code: template_s
+    name: 附件模板
+    fieldType: MEDIA_REF
+  - code: attempts_i
+    name: 提交次数
+    fieldType: INTEGER
+    required: true

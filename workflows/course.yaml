@@ -1,0 +1,10 @@
+code: olc_review
+name: 课程审核
+states: [DRAFT, IN_REVIEW, APPROVED, PUBLISHED, WITHDRAWN, ARCHIVED]
+transitions:
+  - {from: DRAFT, to: IN_REVIEW, roles: [editor]}
+  - {from: IN_REVIEW, to: DRAFT, roles: [reviewer], reasonRequired: true}
+  - {from: IN_REVIEW, to: APPROVED, roles: [reviewer], peerReviewRequired: true}
+  - {from: APPROVED, to: PUBLISHED, roles: [publisher]}
+  - {from: PUBLISHED, to: WITHDRAWN, roles: [publisher]}
+  - {from: WITHDRAWN, to: ARCHIVED, roles: [publisher]}

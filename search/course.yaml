@@ -1,0 +1,8 @@
+contentType: olc_course
+public: [title, summary_t, subject_s, skills_ss, level_s]
+orderBy: [updatedAt, title]
+exclude: [olc_question, olc_quiz, olc_assignment, olc_chapter, olc_rule]
+taxonomy:
+  code: olc_subject
+  name: 课程分类
+  children: [计算机与编程, 经济与管理, 工程与制造, 通识能力]
