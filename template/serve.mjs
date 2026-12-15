@@ -26,23 +26,27 @@ createServer(async (req, res) => {
       );
       return res.end(readFileSync("dist/assets/" + path.split("/").pop()));
     }
-    if (path === "/robots.txt")
+    if (path === "/robots.txt" || path === base.pathname + "robots.txt")
       return res.end(
-        "User-agent: *\nAllow: /\nSitemap: " + base.origin + "/sitemap.xml",
+        "User-agent: *\nAllow: /\nSitemap: " + base.href + "sitemap.xml",
       );
     const response = await fetch(PUBLIC_FEED, {
       signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) throw Error();
     const feed = await response.json();
-    if (path === "/sitemap.xml") {
+    if (path === "/sitemap.xml" || path === base.pathname + "sitemap.xml") {
       res.setHeader("Content-Type", "application/xml; charset=utf-8");
       return res.end(sitemap(base.href, feed));
     }
     const { html, status } = render(template, base.href, req.url, feed);
     res.writeHead(status, { "Content-Type": "text/html; charset=utf-8" });
     res.end(html);
-  } catch {
+  } catch (e) {
+    if (e.code === "ENOENT") {
+      res.writeHead(404);
+      return res.end("资源不存在");
+    }
     res.writeHead(503, { "Content-Type": "text/plain; charset=utf-8" });
     res.end("课程服务暂不可用");
   }

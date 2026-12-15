@@ -124,3 +124,13 @@ test("推荐与最新分区展示不同课程，分类计数按顶级学科汇�
       c.title,
     );
 });
+
+test("不存在的路径和课程显示 404 且不泄漏课程", () => {
+  for (const url of ["missing/path", "?p=unknown", "?p=course/missing"]) {
+    const { status, html } = render(template, base, url, courses);
+    assert.equal(status, 404);
+    assert.match(html, /404 · 页面不存在/);
+    assert.match(html, /noindex/);
+    assert.doesNotMatch(html, /application\/ld\+json|Python/);
+  }
+});

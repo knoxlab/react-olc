@@ -63,7 +63,7 @@ function Verify({ number }: { number: string }) {
             } else note("不可验证");
           } catch (e) {
             note(
-              e instanceof Failure && [404, 410].includes(e.status)
+              e instanceof Failure && e.status === 410
                 ? "不可验证"
                 : message(e),
             );
@@ -424,6 +424,7 @@ export function App({ params, list, username, space, error }: Props) {
         if (page === "quiz" && item)
           return (
             <Quiz
+              username={username!}
               path={
                 lms() +
                 "/courses/" +

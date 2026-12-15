@@ -25,6 +25,7 @@ function add(path) {
   files[path] = readFileSync(path);
 }
 add("template/package.json");
+add("template/public/olc-site.txt");
 for (const file of ["academy.svg", "study.svg", "soon.svg"])
   add("template/public/assets/" + file);
 for (const dir of ["models", "search", "workflows", "docs", "template/src"]) {

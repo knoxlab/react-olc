@@ -3,6 +3,8 @@ import {
   type Course,
   type Study,
   eventId,
+  draftPrefix,
+  Failure,
   detail,
   study,
   enc,
@@ -370,7 +372,47 @@ export function Learn({ c, id, s }: { c: Course; id: string; s?: Study }) {
     </main>
   );
 }
+type Answers = Record<string, string[]>;
+type Draft = {
+  attemptId: string;
+  startKey: string;
+  submitKey: string;
+  questionId: string;
+  answers: Answers;
+  end: number;
+};
+
+function readDraft(key: string): Draft | undefined {
+  try {
+    const value = JSON.parse(sessionStorage.getItem(key) || "null");
+    if (
+      value &&
+      typeof value.attemptId === "string" &&
+      typeof value.startKey === "string" &&
+      typeof value.submitKey === "string" &&
+      Number.isFinite(value.end) &&
+      value.answers &&
+      Object.values(value.answers).every(
+        (a) => Array.isArray(a) && a.every((x) => typeof x === "string"),
+      )
+    )
+      return value;
+  } catch {
+    /* Ignore unreadable drafts. */
+  }
+}
+function storeDraft(key: string, value?: Draft) {
+  try {
+    if (value) sessionStorage.setItem(key, JSON.stringify(value));
+    else sessionStorage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 type Attempt = {
+  answers?: Answers;
   id: string;
   deadline: string;
   serverTime: string;
@@ -382,25 +424,76 @@ type Attempt = {
     points: number;
   }[];
 };
-function Answer({ attempt, path }: { attempt: Attempt; path: string }) {
-  const [index, go] = useState(0),
-    [answers, save] = useState<Record<string, string[]>>({}),
-    [result, show] = useState(""),
-    [error, fail] = useState("");
-  const [end] = useState(
-    () =>
+function Answer({
+  attempt,
+  path,
+  storageKey,
+  startKey,
+  draft,
+}: {
+  attempt: Attempt;
+  path: string;
+  storageKey: string;
+  startKey: string;
+  draft?: Draft;
+}) {
+  const [index, go] = useState(
+    Math.max(
+      0,
+      attempt.questions.findIndex((q) => q.id === draft?.questionId),
+    ),
+  );
+  const [answers, save] = useState<Answers>(() => {
+    const merged = { ...attempt.answers, ...draft?.answers };
+    return Object.fromEntries(
+      attempt.questions
+        .filter((q) => Array.isArray(merged[q.id]))
+        .map((q) => [q.id, merged[q.id]]),
+    );
+  });
+  const [result, show] = useState(""),
+    [error, fail] = useState(""),
+    [storageError, warn] = useState(false);
+  const [end] = useState(() =>
+    Math.min(
+      draft?.end ?? Infinity,
       Date.now() +
-      Date.parse(attempt.deadline) -
-      Date.parse(attempt.serverTime),
+        Date.parse(attempt.deadline) -
+        Date.parse(attempt.serverTime),
+    ),
   );
   const [left, tick] = useState(
     Math.max(0, Math.ceil((end - Date.now()) / 1000)),
   );
-  const key = useRef(eventId()),
+  const key = useRef(draft?.submitKey ?? eventId()),
     busy = useRef(false),
     [sending, lock] = useState(false);
   const q = attempt.questions[index],
     selected = answers[q.id] || [];
+  function persist(values: Answers, position: number) {
+    warn(
+      !storeDraft(storageKey, {
+        attemptId: attempt.id,
+        startKey,
+        submitKey: key.current,
+        answers: values,
+        questionId: attempt.questions[position].id,
+        end,
+      }),
+    );
+  }
+  function change(values: Answers) {
+    persist(values, index);
+    save(values);
+  }
+  function navigate(position: number) {
+    if (busy.current) return;
+    persist(answers, position);
+    go(position);
+  }
+  useEffect(() => {
+    persist(answers, index);
+  }, []);
   async function submit() {
     if (busy.current) return;
     busy.current = true;
@@ -411,6 +504,7 @@ function Answer({ attempt, path }: { attempt: Attempt; path: string }) {
         { answers },
         key.current,
       );
+      storeDraft(storageKey);
       show(
         "已交卷 · " +
           r.status +
@@ -423,14 +517,15 @@ function Answer({ attempt, path }: { attempt: Attempt; path: string }) {
     }
   }
   useEffect(() => {
+    if (result) return;
     const t = setInterval(
       () => tick(Math.max(0, Math.ceil((end - Date.now()) / 1000))),
       1000,
     );
     return () => clearInterval(t);
-  }, [end]);
+  }, [end, result]);
   useEffect(() => {
-    if (!left) void submit();
+    if (!left && !result) void submit();
   }, [left]);
   if (result)
     return (
@@ -447,6 +542,9 @@ function Answer({ attempt, path }: { attempt: Attempt; path: string }) {
             <Icon name="clock" /> 剩余 {time(left)}
           </b>
         </p>
+        {storageError && (
+          <p role="alert">浏览器无法保存本次作答，请在当前页面完成交卷。</p>
+        )}
         <fieldset className="box" disabled={!left || sending}>
           <legend>
             {q.kind} · {q.points} 分
@@ -463,7 +561,7 @@ function Answer({ attempt, path }: { attempt: Attempt; path: string }) {
                   name={q.id}
                   checked={selected.includes(o)}
                   onChange={(e) =>
-                    save({
+                    change({
                       ...answers,
                       [q.id]:
                         q.kind === "多选"
@@ -481,18 +579,18 @@ function Answer({ attempt, path }: { attempt: Attempt; path: string }) {
             <textarea
               aria-label="作答"
               value={selected[0] || ""}
-              onChange={(e) => save({ ...answers, [q.id]: [e.target.value] })}
+              onChange={(e) => change({ ...answers, [q.id]: [e.target.value] })}
             />
           )}
         </fieldset>
         <div className="between">
-          <button disabled={!index} onClick={() => go(index - 1)}>
+          <button disabled={!index} onClick={() => navigate(index - 1)}>
             <Icon name="back" /> 上一题
           </button>
           <button
             className="primary"
             disabled={index === attempt.questions.length - 1}
-            onClick={() => go(index + 1)}
+            onClick={() => navigate(index + 1)}
           >
             下一题 <Icon name="arrow" />
           </button>
@@ -510,7 +608,7 @@ function Answer({ attempt, path }: { attempt: Attempt; path: string }) {
                   ? "primary"
                   : ""
             }
-            onClick={() => go(i)}
+            onClick={() => navigate(i)}
           >
             {i + 1}
           </button>
@@ -533,29 +631,72 @@ function Answer({ attempt, path }: { attempt: Attempt; path: string }) {
     </main>
   );
 }
-export function Quiz({ path }: { path: string }) {
-  const [attempt, set] = useState<Attempt>(),
-    [status, update] = useState(""),
-    key = useRef(eventId());
-  return attempt ? (
-    <Answer attempt={attempt} path={path} />
-  ) : (
+export function Quiz({ path, username }: { path: string; username: string }) {
+  const storageKey = draftPrefix + JSON.stringify([username, path]);
+  const [previous] = useState(() => readDraft(storageKey));
+  const [attempt, set] = useState<Attempt>();
+  const [status, update] = useState("");
+  const key = useRef(previous?.startKey ?? eventId());
+  const busy = useRef(false);
+  async function begin() {
+    if (busy.current) return;
+    busy.current = true;
+    update("正在开始…");
+    try {
+      const next = await request<Attempt>(path, {}, key.current);
+      if (
+        !next.id ||
+        !next.questions?.length ||
+        !Number.isFinite(
+          Date.parse(next.deadline) - Date.parse(next.serverTime),
+        )
+      )
+        throw Error();
+      set(next);
+    } catch (e) {
+      if (
+        e instanceof Failure &&
+        [401, 403, 404, 409, 410].includes(e.status)
+      ) {
+        storeDraft(storageKey);
+        key.current = eventId();
+      }
+      update(message(e));
+    } finally {
+      busy.current = false;
+    }
+  }
+  // Reuse the start key and require fresh authorization before restoring answers.
+  useEffect(() => {
+    if (previous) void begin();
+  }, [previous]);
+  if (attempt)
+    return (
+      <Answer
+        attempt={attempt}
+        path={path}
+        storageKey={storageKey}
+        startKey={key.current}
+        draft={
+          previous?.attemptId === attempt.id &&
+          previous.startKey === key.current
+            ? previous
+            : undefined
+        }
+      />
+    );
+  return (
     <main className="wrap">
       <h1>章节测验</h1>
       <p>开始后计时，到时自动交卷。截止时间以服务器为准。</p>
       <button
         disabled={status === "正在开始…"}
         className="primary"
-        onClick={async () => {
-          update("正在开始…");
-          try {
-            set(await request<Attempt>(path, {}, key.current));
-          } catch (e) {
-            update(message(e));
-          }
-        }}
+        onClick={begin}
       >
-        开始作答
+        {previous && key.current === previous.startKey
+          ? "恢复作答"
+          : "开始作答"}
       </button>
       <p role="status">{status}</p>
     </main>

@@ -218,3 +218,14 @@ export const href = (path: string) => "?p=" + encodeURIComponent(path);
 export const detail = (c: Course) => href("course/" + c.id);
 export const study = (c: Course, id?: string) =>
   href("learn/" + c.id + "/" + (id || c.chapters[0]?.id || ""));
+
+export const draftPrefix = "olc:quiz:v1:";
+export function clearQuizDrafts() {
+  try {
+    for (const key of Object.keys(sessionStorage)) {
+      if (key.startsWith(draftPrefix)) sessionStorage.removeItem(key);
+    }
+  } catch {
+    /* Web storage is disabled. */
+  }
+}

@@ -69,7 +69,9 @@ async function boot() {
           records: "学习记录",
           certificates: "我的证书",
           verify: "证书验证",
-          catalog: "课程中心",
+          catalog: params.get("subject")
+            ? params.get("subject") + " · 课程中心"
+            : "课程中心",
           search: "课程搜索",
         } as Record<string, string>
       )[page] ||

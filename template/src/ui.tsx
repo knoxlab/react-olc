@@ -1,3 +1,4 @@
+import { clearQuizDrafts } from "./api";
 import { useState } from "react";
 import { href, request, message } from "./api";
 
@@ -171,6 +172,7 @@ export function Navigation({
                 onClick={async () => {
                   try {
                     await request("/auth/frontend/logout", {});
+                    clearQuizDrafts();
                     location.replace("?");
                   } catch (e) {
                     set(message(e));

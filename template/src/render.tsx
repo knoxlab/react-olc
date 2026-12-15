@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { selectCourses } from "./catalog";
 import { App } from "./App";
 import { type Course, duration, detail, safeUrl } from "./api";
 
@@ -33,17 +34,27 @@ export function render(
     ].includes(route) ||
     /^(learn|quiz|assignment)\/[\w-]+\/[\w-]+$/.test(route);
   const missing = pathname !== new URL(base).pathname || (!course && !known);
+  if (missing)
+    return {
+      status: 404,
+      html:
+        '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="robots" content="noindex,follow"><title>页面不存在 · 课程学习中心</title></head><body><main><h1>404 · 页面不存在或已下架</h1><a href="' +
+        escape(base) +
+        '">返回课程学习中心</a></main></body></html>',
+    };
   const indexable =
-    !missing &&
-    (!!course || ["home", "catalog", "teachers", "help"].includes(route));
+    !!course || ["home", "catalog", "teachers", "help"].includes(route);
   const canonical = new URL(base);
   if (route !== "home") canonical.searchParams.set("p", route);
-  if (route === "catalog")
-    for (const key of ["subject", "level", "tag", "page"])
+  if (route === "catalog") {
+    for (const key of ["subject", "level", "tag"])
       if (params.get(key)) canonical.searchParams.set(key, params.get(key)!);
+    const { page } = selectCourses(list, params);
+    if (page > 1) canonical.searchParams.set("page", String(page));
+  }
   const title =
     course?.title ||
-    params.get("subject") ||
+    (route === "catalog" && params.get("subject")) ||
     (
       {
         catalog: "课程中心",
@@ -114,7 +125,7 @@ export function render(
         renderToStaticMarkup(<App params={params} list={list} />) +
         "</div>",
     );
-  return { html, status: missing ? 404 : 200 };
+  return { html, status: 200 };
 }
 export function sitemap(base: string, feed: (Course & { public?: boolean })[]) {
   const list = feed.filter((c) => c.public === true);

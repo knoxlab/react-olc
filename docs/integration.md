@@ -27,7 +27,19 @@
 | POST /courses/{c}/assignments/{id}/submissions | multipart 的 text 和可选 file，服务端复核、扫描、签名存储及安排批改 |
 | POST /verify | 请求 number。仅 VALID 返回 maskedName、course、issuer、date。撤销与不存在统一对外显示不可验证。须服务端限流、审计和验签 |
 
+## 证书核验与测验恢复
+
+PowerCMS 需同时升级包含 V169 的后端。匿名例外仅适用于上述 POST /verify，其他学习操作仍受原权限控制。按站点和客户端地址在单个实例内每分钟默认允许 30 次，可通过 powercms.learning.verify-per-minute 调整。多实例部署需在可信网关统一限流。
+
+核验查询 learning_certificate_verification。受信任的签发服务应先验签，再同步站点 ID、去除首尾空白的编号的 UTF-8 SHA-256 小写十六进制摘要、脱敏姓名、课程、机构、签发与到期时间。撤销时同步 revoked_at。已签发记录需由签发方回填，尚未同步、过期和撤销的编号均返回 INVALID。本包没有签发服务或生产证书数据。
+
+作答暂存于当前标签页 sessionStorage，按站点、账号、课程和测验隔离。刷新时用原 Idempotency-Key 请求恢复，学习服务应重验权限并返回原答卷 ID、原截止时间、当前服务器时间、题目及可选的本人 answers。只有答卷一致才合并本地作答。交卷成功或退出登录时清理草稿。禁用浏览器存储时页面会提示。跨设备续答需要学习服务提供已保存的答案。
+
 ## 公开页面
+
+原生部署时，升级后的 PowerCMS 识别 react-olc 站点键或发布目录下的 olc-site.txt，在 /webapps/{siteKey}/ 下按请求输出公开 HTML、robots.txt、sitemap.xml 并对缺失页面返回 404。目录与默认客户端使用同一发布及 ACL 过滤规则，每种模型最多 50 条。站点使用子路径时，须在域名根的 robots.txt 中引用站点地图绝对地址，网关应传递正确的外部主机名和协议。仅替换前端 ZIP 无法升级服务器的权限、SEO 和 HTTP 状态处理。
+
+### 独立 Node SSR
 
 构建后设置 PUBLIC_URL 为以斜杠结尾的站点地址，PUBLIC_FEED 为可信的匿名目录 JSON 地址，执行 npm run serve。默认监听 127.0.0.1:4174，网关转发站点、robots.txt、sitemap.xml，API 与媒体路径仍交给平台。目录采用 Course[]，仅 public 严格为 true 的条目可进入 SSR 与站点地图。发布和下架时同步更新目录。静态 dist 默认 noindex。会员专属路由、预览及登录后的受限课程需由网关按授权交付动态客户端，避免被匿名 SSR 误判为 404。部署时保证客户端目录和 SSR 来源一致。
 

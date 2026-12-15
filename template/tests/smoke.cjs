@@ -42,9 +42,19 @@ const assert = require("node:assert/strict");
     await goto("quiz/c0/task0", "开始作答");
     await page.getByText("开始作答").click();
     await page.getByText("HAVING").click();
+    await page.reload();
+    const selected = page.getByRole("radio", { name: "HAVING" });
+    await selected.waitFor();
+    assert.ok(await selected.isChecked());
     page.on("dialog", (d) => d.accept());
     await page.getByText("交卷并查看结果").click();
     await page.getByText("演示交卷成功", { exact: false }).waitFor();
+    assert.equal(
+      await page.evaluate(() =>
+        Object.keys(sessionStorage).some((k) => k.startsWith("olc:quiz:")),
+      ),
+      false,
+    );
     await goto("assignment/c0/task1", "作业要求");
     await page.locator("textarea").fill("预览测试");
     await page.getByText("提交作业").click();

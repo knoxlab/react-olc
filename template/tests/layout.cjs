@@ -97,6 +97,11 @@ const base = "http://olc.test/powernexus/webapps/react-olc/";
           : path === "search"
             ? "&q=SQL"
             : "";
+        if (path === "quiz")
+          await page.evaluate(() => {
+            for (const k of Object.keys(sessionStorage))
+              if (k.startsWith("olc:quiz:")) sessionStorage.removeItem(k);
+          });
         await page.goto(origin + "?p=" + path + suffix);
         if (path === "quiz") {
           await page.getByText("开始作答").click();
