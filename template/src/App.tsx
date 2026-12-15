@@ -6,13 +6,14 @@ import {
   enc,
   href,
   lms,
-  siteKey,
+  registerLink,
   request,
   message,
   safeUrl,
   Failure,
 } from "./api";
 import { Home, Catalog, Detail, Card } from "./catalog";
+import { Register, signIn } from "./register";
 import { Learn, Quiz, Assignment } from "./learning";
 export type Props = {
   params: URLSearchParams;
@@ -109,6 +110,7 @@ function Verify({ number }: { number: string }) {
   );
 }
 function Login({ next }: { next: string }) {
+  const [busy, lock] = useState(false);
   const [error, set] = useState("");
   return (
     <main className="center login">
@@ -116,22 +118,29 @@ function Login({ next }: { next: string }) {
       <h1>会员登录</h1>
       <form
         className="box"
+        method="post"
         onSubmit={async (e) => {
           e.preventDefault();
           const form = new FormData(e.currentTarget);
+          if (busy) return;
+          lock(true);
+          set("");
           try {
-            await request("/auth/frontend/login", {
-              username: form.get("username"),
-              password: form.get("password"),
-              siteKey: siteKey(),
-            });
-            location.replace(next.startsWith("?") ? next : href("mine"));
+            await signIn(
+              String(form.get("username")).trim(),
+              String(form.get("password")),
+              next,
+            );
           } catch (e) {
             set(
-              e instanceof Failure && e.status === 401
-                ? "用户名或密码错误"
-                : message(e),
+              e instanceof Failure && e.detail
+                ? e.detail
+                : e instanceof Failure && e.status === 401
+                  ? "用户名或密码错误"
+                  : message(e),
             );
+          } finally {
+            lock(false);
           }
         }}
       >
@@ -148,9 +157,14 @@ function Login({ next }: { next: string }) {
             autoComplete="current-password"
           />
         </label>
-        <button className="primary">登录</button>
+        <button disabled={busy} className="primary">
+          {busy ? "正在登录…" : "登录"}
+        </button>
         <p role="alert">{error}</p>
       </form>
+      <p className="login-register">
+        还没有账号？<a href={registerLink(next)}>立即注册</a>
+      </p>
     </main>
   );
 }
@@ -369,6 +383,10 @@ export function App({ params, list, username, space, error }: Props) {
       case "verify":
         return <Verify number={params.get("number") || ""} />;
       case "login":
+        if (params.get("mode") === "register")
+          return (
+            <Register next={params.get("next") || ""} username={username} />
+          );
         return <Login next={params.get("next") || ""} />;
       case "help":
         return (
@@ -378,7 +396,8 @@ export function App({ params, list, username, space, error }: Props) {
             <section className="box faq">
               <h2>如何开始学习？</h2>
               <p>
-                使用站点会员账号登录，在课程详情选择「立即选课」。从「我的学习」继续上次的章节或完成待办。
+                没有账号时，请先<a href={registerLink()}>注册会员</a>
+                。需要审核的账号须等待管理员批准。登录后，在课程详情选择「立即选课」。从「我的学习」继续上次的章节或完成待办。
               </p>
               <h2>如何获取证书？</h2>
               <p>

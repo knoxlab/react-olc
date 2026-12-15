@@ -57,7 +57,11 @@ const assert = require("node:assert/strict");
     );
     await goto("assignment/c0/task1", "作业要求");
     await page.locator("textarea").fill("预览测试");
-    await page.getByText("提交作业").click();
+    // A previous run may already have rendered a matching submission in history.
+    await Promise.all([
+      page.waitForEvent("load"),
+      page.getByText("提交作业").click(),
+    ]);
     await page.getByText("演示提交成功", { exact: false }).first().waitFor();
     await goto("records", "成绩单");
     await goto("certificates", "下载 PDF");

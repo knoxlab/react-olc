@@ -3,19 +3,18 @@ import { createServer } from "vite";
 import { courses } from "./fixtures.mjs";
 process.env.VITE_CATALOG = "learning";
 process.env.VITE_SITE_ID = "preview";
+const pendingMembers = new Set();
 const space = {
-  courses: courses
-    .slice(0, 2)
-    .map((c) => ({
-      id: c.id,
-      progress: 33,
-      chapter: "l0",
-      done: ["l0"],
-      last: "昨天学习",
-      enrolled: true,
-      completed: false,
-      favorite: false,
-    })),
+  courses: courses.slice(0, 2).map((c) => ({
+    id: c.id,
+    progress: 33,
+    chapter: "l0",
+    done: ["l0"],
+    last: "昨天学习",
+    enrolled: true,
+    completed: false,
+    favorite: false,
+  })),
   hours: 28.5,
   tasks: ["quiz", "assignment"].map((kind, i) => ({
     kind,
@@ -63,20 +62,62 @@ const server = await createServer({
               loginMode: "FRONTEND",
               username: "李华 · 演示",
             });
-          if (p.endsWith("/logout") || p.endsWith("/login")) {
-            res.setHeader(
-              "Set-Cookie",
-              "demo=" + (p.endsWith("/logout") ? "out" : "in") + "; Path=/",
-            );
-            return send({});
-          }
-          if (p === "/catalog") return send(courses);
-          if (p === "/me") return send(space);
           let raw = "";
           for await (const chunk of req) raw += chunk;
           const data = req.headers["content-type"]?.includes("application/json")
             ? JSON.parse(raw)
             : {};
+          if (p.endsWith("/login") && pendingMembers.has(data.username)) {
+            res.statusCode = 403;
+            return send({ message: "账号正在审核，通过后即可登录" });
+          }
+          if (p.endsWith("/logout") || p.endsWith("/login")) {
+            res.setHeader(
+              "Set-Cookie",
+              "demo=" + (p.endsWith("/logout") ? "out" : "in") + "; Path=/",
+            );
+            return send(
+              p.endsWith("/login")
+                ? { authenticated: true, loginMode: "FRONTEND" }
+                : {},
+            );
+          }
+          if (p === "/catalog") return send(courses);
+          if (p === "/me") return send(space);
+          if (p.endsWith("/member-registration")) {
+            const review = process.env.OLC_DEMO_REVIEW === "1";
+            if (req.method === "GET")
+              return send({
+                siteKey: "react-olc",
+                approval: review ? "REVIEW" : "AUTO",
+                fields: [
+                  {
+                    code: "displayName_s",
+                    name: "显示名",
+                    fieldType: "STRING",
+                    required: true,
+                  },
+                  {
+                    code: "email_s",
+                    name: "邮箱",
+                    fieldType: "STRING",
+                    required: false,
+                  },
+                  {
+                    code: "phone_s",
+                    name: "电话",
+                    fieldType: "STRING",
+                    required: false,
+                  },
+                ],
+              });
+            if (review) pendingMembers.add(data.username);
+            return send({
+              username: data.username,
+              status: review ? "PENDING" : "ACTIVE",
+              autoLogin: !review,
+            });
+          }
           if (p === "/verify")
             return send(
               data.number === "DEMO-01"

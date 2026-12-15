@@ -27,6 +27,12 @@
 | POST /courses/{c}/assignments/{id}/submissions | multipart 的 text 和可选 file，服务端复核、扫描、签名存储及安排批改 |
 | POST /verify | 请求 number。仅 VALID 返回 maskedName、course、issuer、date。撤销与不存在统一对外显示不可验证。须服务端限流、审计和验签 |
 
+## 会员注册与审核
+
+从页头「注册」或登录页「立即注册」进入 ?p=login&mode=register。该页面复用原有免索引登录路由，不需要修改服务器路由。前台以当前站点 ID 调用 GET 和 POST /api/v1/delivery/sites/{siteId}/member-registration，字段来自已发布的会员资料模型。可选资料折叠显示。
+
+后台「系统配置」中的「会员注册需审核」决定新注册账号的状态。启用后，注册提交返回 PENDING，管理员在本站会员管理中通过审核后，学员才可登录。关闭时，服务端返回 ACTIVE 且 autoLogin 为 true 才自动登录，失败时可再次手动登录。注册页不修改站点策略，不在浏览器存储密码。正式使用时请在 HTTPS 下提供账号和密码表单。
+
 ## 证书核验与测验恢复
 
 PowerCMS 需同时升级包含 V169 的后端。匿名例外仅适用于上述 POST /verify，其他学习操作仍受原权限控制。按站点和客户端地址在单个实例内每分钟默认允许 30 次，可通过 powercms.learning.verify-per-minute 调整。多实例部署需在可信网关统一限流。

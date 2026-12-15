@@ -1484,3 +1484,229 @@ table {
     transform: none;
   }
 }
+
+/* Member registration */
+.guest-links {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: var(--small);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.login-register {
+  margin-top: 20px;
+  font-size: var(--small);
+  color: var(--gray);
+}
+.registration {
+  display: grid;
+  grid-template-columns: 36% minmax(0, 1fr);
+  width: min(1000px, 92%);
+  margin: clamp(24px, 5vw, 64px) auto;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: 0 12px 40px #3730a30c;
+}
+.registration aside {
+  padding: 40px 32px;
+  background: linear-gradient(145deg, #eef2ff 0%, #f3f1ff 55%, #e7eaff 100%);
+}
+.registration aside img {
+  display: block;
+  width: 100%;
+  margin: 0 auto 24px;
+}
+.registration h2 {
+  font-size: 23px;
+  color: var(--deep);
+  margin: 0 0 8px;
+}
+.registration p,
+.registration small {
+  font-size: var(--small);
+  color: var(--gray);
+}
+.registration .approval {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 32px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #ffffffca;
+  color: var(--deep);
+}
+.approval .icon {
+  margin-top: 3px;
+}
+.approval p {
+  margin: 4px 0 0;
+}
+.registration section {
+  padding: 40px 48px;
+  min-width: 0;
+}
+.register-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.register-heading h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.35;
+}
+.registration form,
+.registration details[open] .registration-pair {
+  display: grid;
+  gap: 20px;
+}
+.registration form {
+  grid-template-columns: minmax(0, 1fr);
+}
+.registration-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.registration-pair:empty {
+  display: none;
+}
+.registration-pair > :only-child,
+.registration-pair .choices,
+.registration-pair label:has(textarea) {
+  grid-column: 1/-1;
+}
+.registration label,
+.registration legend,
+.registration summary {
+  font-size: var(--small);
+  font-weight: 600;
+}
+.registration label {
+  min-width: 0;
+}
+.registration input:not([type="checkbox"]),
+.registration select,
+.registration textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  margin: 6px 0 0;
+  font-weight: 400;
+}
+.registration small {
+  display: block;
+  font-weight: 400;
+  font-size: 13px;
+  margin-top: 4px;
+}
+.registration .password-tip {
+  margin-top: -14px;
+}
+.registration .required,
+.registration [role="alert"] {
+  color: #b42318;
+}
+.registration .choices {
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.registration .choice {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-right: 16px;
+}
+.registration input[type="checkbox"] {
+  min-height: auto;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+.registration details {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.registration summary {
+  cursor: pointer;
+  color: var(--primary);
+}
+.registration details .registration-pair {
+  margin-top: 16px;
+}
+.registration .primary {
+  min-height: 48px;
+  font-size: 16px;
+}
+.registration-result .tile {
+  color: var(--primary);
+  background: var(--soft);
+  margin-bottom: 16px;
+}
+.registration-result p {
+  margin: 12px auto 24px;
+  color: var(--gray);
+}
+@media (max-width: 960px) {
+  .registration section,
+  .registration aside {
+    padding: 28px 24px;
+  }
+  .registration h2 {
+    font-size: 20px;
+  }
+}
+@media (max-width: 767px) {
+  .guest-links {
+    gap: 10px;
+  }
+  .registration {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .registration aside {
+    padding: 16px 20px;
+  }
+  .registration aside img,
+  .registration aside h2,
+  .registration aside > p {
+    display: none;
+  }
+  .registration .approval {
+    margin: 0;
+    padding: 0;
+    background: none;
+  }
+  .registration section {
+    padding: 24px 20px;
+  }
+  .register-heading h1 {
+    font-size: 24px;
+  }
+  .registration-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .registration input:not([type="checkbox"]),
+  .registration select,
+  .registration textarea {
+    font-size: 16px;
+  }
+}
+@media (max-width: 359px) {
+  .bar .guest-links .primary {
+    padding-inline: 8px;
+  }
+  .bar .guest-links {
+    gap: 8px;
+  }
+}

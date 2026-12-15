@@ -53,6 +53,7 @@ export function render(
     if (page > 1) canonical.searchParams.set("page", String(page));
   }
   const title =
+    (route === "login" && params.get("mode") === "register" && "会员注册") ||
     course?.title ||
     (route === "catalog" && params.get("subject")) ||
     (

@@ -134,3 +134,18 @@ test("不存在的路径和课程显示 404 且不泄漏课程", () => {
     assert.doesNotMatch(html, /application\/ld\+json|Python/);
   }
 });
+
+test("注册入口不索引，登录与注册均保留原目标", () => {
+  const { html, status } = render(
+    template,
+    base,
+    "?p=login&mode=register&next=%3Fp%3Dmine",
+    [],
+  );
+  assert.equal(status, 200);
+  assert.match(html, /会员注册/);
+  assert.match(html, /noindex,follow/);
+  assert.match(html, /href="\?p=login&amp;next=%3Fp%3Dmine"/);
+  const login = render(template, base, "?p=login&next=%3Fp%3Dmine", []).html;
+  assert.match(login, /mode=register&amp;next=%3Fp%3Dmine/);
+});

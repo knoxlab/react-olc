@@ -59,7 +59,7 @@ async function boot() {
     (props.list.find((x) => "course/" + x.id === params.get("p"))?.title ||
       (
         {
-          login: "会员登录",
+          login: params.get("mode") === "register" ? "会员注册" : "会员登录",
           help: "帮助中心",
           teachers: "讲师介绍",
           learn: "章节学习",

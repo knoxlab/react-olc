@@ -143,7 +143,10 @@ export const base = () => window.__POWERCMS_API_BASE__ || "/api/v1";
 export const enc = encodeURIComponent;
 export const lms = () => "/frontend/sites/" + enc(site()) + "/learning";
 export class Failure extends Error {
-  constructor(public status: number) {
+  constructor(
+    public status: number,
+    public detail?: string,
+  ) {
     super(
       (
         {
@@ -181,7 +184,18 @@ export async function request<T>(
     body: body instanceof FormData ? body : JSON.stringify(body),
     keepalive: path.endsWith("/collect"),
   });
-  if (!res.ok) throw new Failure(res.status);
+  if (!res.ok) {
+    let detail: string | undefined;
+    if (
+      [400, 401, 403, 409, 422].includes(res.status) &&
+      (path.endsWith("/member-registration") || path === "/auth/frontend/login")
+    ) {
+      const body = await res.json().catch(() => null);
+      if (typeof body?.message === "string")
+        detail = body.message.slice(0, 220);
+    }
+    throw new Failure(res.status, detail);
+  }
   return res.status === 204 ? (undefined as T) : await res.json();
 }
 export async function catalog() {
@@ -215,6 +229,10 @@ export const time = (seconds: number) =>
 export const message = (e: unknown) =>
   e instanceof Failure ? e.message : "网络异常或服务尚未配置，请稍后重试";
 export const href = (path: string) => "?p=" + encodeURIComponent(path);
+export const registerLink = (next = "") =>
+  href("login") +
+  "&mode=register" +
+  (next.startsWith("?") ? "&next=" + enc(next) : "");
 export const detail = (c: Course) => href("course/" + c.id);
 export const study = (c: Course, id?: string) =>
   href("learn/" + c.id + "/" + (id || c.chapters[0]?.id || ""));

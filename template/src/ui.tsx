@@ -1,6 +1,5 @@
-import { clearQuizDrafts } from "./api";
 import { useState } from "react";
-import { href, request, message } from "./api";
+import { clearQuizDrafts, registerLink, href, request, message } from "./api";
 
 const paths = {
   search: "M17 17l5 5M19 11a8 8 0 1 1-16 0 8 8 0 1 1 16 0",
@@ -184,10 +183,13 @@ export function Navigation({
             </div>
           </details>
         ) : (
-          <a className="primary" href={href("login")}>
-            <Icon name="user" />
-            登录
-          </a>
+          <div className="guest-links">
+            <a href={registerLink()}>注册</a>
+            <a className="primary" href={href("login")}>
+              <Icon name="user" />
+              登录
+            </a>
+          </div>
         )}
       </div>
       {notice && <p role="alert">{notice}</p>}
